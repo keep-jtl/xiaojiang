@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5f1">
+  <title>小财通</title>
+  <script>
+    // 脚本加载前同步盖上锁屏，避免首页内容先闪出来（只读“是否开启锁”的标记，不含密码）。
+    try {
+      if (localStorage.getItem('xltc_lock_enabled') === '1') {
+        document.documentElement.classList.add('boot-locked');
+      }
+    } catch (e) { /* 隐私模式下跳过 */ }
+  </script>
+</head>
+<body>
+  <!-- ==================== 应用锁屏 ==================== -->
+  <div class="lock-screen" id="lockScreen" hidden>
+    <div class="lk-glow" aria-hidden="true"></div>
+    <div class="lk-curve" aria-hidden="true">
+      <svg viewBox="0 0 360 150" fill="none">
+        <path d="M0 96 C40 88 62 70 96 78 S150 110 188 96 S250 58 288 66 S336 82 360 74" stroke="currentColor" stroke-opacity=".16" stroke-width="1.4"/>
+        <path d="M0 118 C48 108 74 92 112 100 S176 128 214 114 S272 84 310 92 S344 100 360 96" stroke="currentColor" stroke-opacity=".08" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div class="lk-main">
+      <div class="lk-brand">
+        <div class="lk-tile">
+          <svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true">
+            <rect x="2" y="2" width="40" height="40" rx="13" fill="#2F6FED"/>
+            <path d="M10 29.5 L17.5 21 L23 26 L33.5 13.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="33.5" cy="13.5" r="3.4" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="lk-name">小财通</div>
+        <div class="lk-tag">你的基金盯盘助理</div>
+      </div>
+
+      <div class="lk-lock">
+        <small>
+          <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x=".8" y="5" width="8.4" height="6.2" rx="1.6"/><path d="M2.6 5V3.4a2.4 2.4 0 0 1 4.8 0V5"/></svg>
+          <span id="lockLabel">已锁定</span>
+        </small>
+        <h2 id="lockTitle">输入密码解锁</h2>
+        <div class="lk-dots" id="lockDots"><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i></div>
+        <div class="lk-msg" id="lockMsg"></div>
+      </div>
+
+      <div class="lk-pad" id="lockPad">
+        <button type="button" class="lk-key" data-k="1">1</button>
+        <button type="button" class="lk-key" data-k="2">2</button>
+        <button type="button" class="lk-key" data-k="3">3</button>
+        <button type="button" class="lk-key" data-k="4">4</button>
+        <button type="button" class="lk-key" data-k="5">5</button>
+        <button type="button" class="lk-key" data-k="6">6</button>
+        <button type="button" class="lk-key" data-k="7">7</button>
+        <button type="button" class="lk-key" data-k="8">8</button>
+        <button type="button" class="lk-key" data-k="9">9</button>
+        <span class="lk-key lk-fn" aria-hidden="true"></span>
+        <button type="button" class="lk-key" data-k="0">0</button>
+        <button type="button" class="lk-key lk-fn" data-k="del" aria-label="删除一位">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.6h13a1.6 1.6 0 0 1 1.6 1.6v9.6a1.6 1.6 0 0 1-1.6 1.6H8L1.6 8 8 1.6Z" stroke-linecap="round"/><path d="M10.4 5.6 14.8 10.4M14.8 5.6 10.4 10.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="lk-link" id="lockForgot" data-act="forgot">忘记密码？</button>
+
+      <div class="lk-foot">
+        <div class="lk-privacy">
+          <svg width="9" height="11" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x=".8" y="5" width="8.4" height="6.2" rx="1.6"/><path d="M2.6 5V3.4a2.4 2.4 0 0 1 4.8 0V5"/></svg>
+          数据只存本机 · 不上传持仓
+        </div>
+        <div class="lk-bar" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="lk-confirm" id="lockConfirm" hidden>
+      <div class="lk-confirm-card" role="dialog" aria-modal="true">
+        <b>重置应用锁？</b>
+        <p>重置后需到「我的 → 应用锁」重新设置密码。本机的记账、持仓和盯盘规则都不受影响。</p>
+        <div class="lk-confirm-actions">
+          <button type="button" class="lk-cbtn" id="lockConfirmCancel">再想想</button>
+          <button type="button" class="lk-cbtn lk-danger" id="lockConfirmOk">重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-img" src="./brand/xltc-logo.png?v=r6.9" alt="小财通">
+      <span class="brand-name">小财通</span>
+      <span class="preview-badge" id="topVersionBadge">PREVIEW …</span>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn btn-small" id="refreshBtn">刷新数据</button>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="views">
+    <!-- ==================== 首页 ==================== -->
+    <section class="view active" id="view-home" data-view="home">
+      <div class="view-head"><h1>首页</h1><span>今天先看这里 · 市场与提醒</span></div>
+
+      <section class="home-snapshot">
+        <div class="label"><span id="homeLabel">今日概览</span> <span class="home-tag" id="homeTag" hidden>数据不完整</span></div>
+        <div class="total num" id="homeTotal">—</div>
+        <div class="row">
+          <span>今日盈亏<b class="num" id="homeToday">—</b></span>
+          <span>持有基金<b class="num" id="homeCount">—</b></span>
+          <span>组合状态<b>本地数据</b></span>
+        </div>
+        <div class="foot" id="homeFoot">正在读取本地数据…</div>
+      </section>
+
+      <div class="home-quick three">
+        <button class="btn btn-primary" id="homeAddBtn">＋ 添加基金</button>
+        <button class="btn" id="homeRefreshBtn">刷新数据</button>
+        <button class="btn btn-ghost" id="homeFundsBtn">查看持仓 ›</button>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">市场速览 <span class="hint" id="homeMarketHint">读取中…</span></div>
+        <div class="home-market" id="homeMarket"><div class="loading">正在获取真实行情…</div></div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">最新市场事件 <span class="hint" id="homeNewsAt">—</span>
+          <button class="btn btn-small btn-ghost" id="homeNewsAll">查看全部 ›</button>
+        </div>
+        <div class="home-feed" id="homeNews"><div class="loading">正在读取市场事件…</div></div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">盯盘提醒 <span class="hint">规则在本机运行</span>
+          <button class="btn btn-small btn-ghost" id="homeAlertsMore">查看 ›</button>
+        </div>
+        <div id="homeAlerts"><div class="loading">正在读取提醒规则…</div></div>
+      </div>
+
+      <footer class="disclaimer">
+        <div>首页只做今日快照；持仓明细、成本、清仓记录在「基金」页。</div>
+        <div>数据来源：天天基金公开接口（净值）；腾讯公开行情源（指数）；华尔街见闻快讯 + 新浪 7×24 + 金十数据（市场事件，国内直连）；美联储官方 RSS（市场事件，开梯子时自动增强）。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 我的基金 ==================== -->
+    <section class="view" id="view-funds" data-view="funds">
+      <div class="view-head"><h1>我的基金</h1><span>持仓明细 · 成本与清仓</span></div>
+
+      <div class="segmented fund-segmented" id="fundPanelTabs">
+        <button class="segment active" type="button" data-fund-panel="holding">持仓</button>
+        <button class="segment" type="button" data-fund-panel="favorite">自选 <span id="favoriteCountBadge">0</span></button>
+      </div>
+
+      <div id="holdingPanel">
+      <section class="summary summary-compact" id="fundsSummary">
+        <div class="label"><span id="fundsLabel">资产总览 · 完整组合</span> <span class="home-tag" id="fundsTag" hidden>数据不完整</span></div>
+        <div class="total num" id="totalValue">—</div>
+        <div class="row">
+          <span>累计收益<b class="num" id="totalProfit">—</b></span>
+          <span>今日盈亏<b class="num" id="todayProfit">—</b></span>
+          <span>持有基金<b class="num" id="holdingCount">—</b></span>
+        </div>
+        <div class="foot" id="summaryFoot">正在读取本地数据…</div>
+      </section>
+
+      <button class="btn analysis-entry" id="fundsAnalysisBtn">组合体检 · 看看我的组合状态 ›</button>
+      <button class="btn analysis-entry" id="fundsAlertsBtn">盯盘提醒 · 规则在本机运行 ›</button>
+
+      <div class="toolbar" id="holdingToolbar">
+        <button class="btn btn-primary" id="addBtn">＋ 添加基金</button>
+        <button class="btn" id="browseBtn">浏览基金</button>
+        <span class="meta" id="lastRefresh">尚未刷新净值</span>
+      </div>
+
+        <div class="list-title" id="holdingListTitle">
+        <h2>持仓明细</h2>
+        <span id="listCount"></span>
+      </div>
+      <section class="holdings" id="holdings">
+        <div class="loading">正在读取本地 SQLite…</div>
+      </section>
+
+      <section id="closedSection" hidden>
+        <div class="list-title"><h2>已清仓</h2><span id="closedCount"></span></div>
+        <div class="holdings" id="closedList"></div>
+      </section>
+      </div>
+
+      <section id="favoritePanel" hidden>
+        <div class="list-title fav-head">
+          <h2>自选基金</h2><span id="favoriteCount"></span>
+          <button class="btn btn-small btn-ghost" id="favoriteManageBtn" type="button">管理</button>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="favoriteRefreshBtn" type="button">刷新自选</button>
+          <button class="btn" id="favoriteBrowseBtn" type="button">浏览添加</button>
+          <span class="meta" id="favoriteLast">尚未刷新</span>
+        </div>
+        <div class="fav-list" id="favoriteList">
+          <div class="empty">还没有自选基金，去浏览基金里点「加自选」。</div>
+        </div>
+        <p class="card-note">场外基金以最新已公布净值和日涨跌幅为准，并标注净值日期；若接口提供盘中估值或基金为场内 ETF，再显示实时/估值数据，不拿旧数据冒充实时行情。</p>
+      </section>
+
+      <footer class="disclaimer">
+        <div>本页包含“我的基金”和“自选基金”：真实搜索、净值、持仓与本地保存。</div>
+        <div>数据仅保存在本机 SQLite；卸载应用会删除本地数据。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 市场事件 ==================== -->
+    <section class="view" id="view-news" data-view="news">
+      <div class="view-head"><h1>市场事件</h1><span id="newsStatus">国内直连快讯</span></div>
+
+      <div class="filter-chips" id="newsFilters">
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="related">与持仓相关</button>
+        <button class="chip" data-filter="discover">市场发现</button>
+        <button class="chip" data-filter="fav">收藏</button>
+        <button class="chip chip-entry" id="marketOpportunityBtn" type="button">市场机遇 ›</button>
+      </div>
+
+      <div class="news-summary" id="newsSummary">
+        <div class="news-kpi"><b id="newsCount">—</b><small>条真实事件</small></div>
+        <div class="news-kpi"><b id="newsRelated">—</b><small>与持仓相关</small></div>
+        <div class="news-kpi"><b id="newsAt">—</b><small>最近刷新</small></div>
+      </div>
+
+      <div class="card">
+        <b>通知口径</b>
+        <p class="card-note">点通知直接进这条消息的原文阅读页，看完「‹ 事件」回列表。很重要：第一时间响铃；重要：一小时最多一条，且同小时有很重要消息时不重复提醒；一般：只在本页展示，不弹通知。A股、美股大盘动态按「重要」通知，个股快讯不打扰。</p>
+      </div>
+
+      <div class="card news-fetch-card" id="newsFetchCard" hidden>
+        <p id="newsFetchText"></p>
+        <button class="btn btn-small" id="newsRetry">重新抓取</button>
+      </div>
+
+      <div class="news-list" id="newsList">
+        <div class="loading">正在读取官方市场事件…</div>
+      </div>
+
+      <footer class="disclaimer">
+        <div>来源：华尔街见闻快讯（国内直连，随时可用）、金十数据 7×24（国内直连，含全球宏观）；美联储（Federal Reserve）官方 RSS（需梯子，开启后自动并入；BLS 会拦截代理 IP，已停用）。英文标题与摘要自动译为中文，原文可对照。</div>
+        <div>“与持仓相关”为宏观关联标注，不代表对单只基金的公司级公告；研究参考，不构成投资建议。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 市场发现（事件页子页面） ==================== -->
+    <section class="view" id="view-discovery" data-view="discovery">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="discoveryPageBack">‹ 返回事件</button>
+        <h1>市场机遇</h1>
+        <span>细分赛道 · 不读持仓</span>
+      </div>
+      <div class="discovery-intro">
+        <b>不是荐基，也不是持仓推荐</b>
+        <p>按产业环节整理的小赛道观察清单。先看逻辑、信号和风险，再决定要不要去基金页查对应产品。</p>
+      </div>
+      <div class="chip-row discovery-filters" id="discoveryFilters"></div>
+      <div class="discovery-meta" id="discoveryMeta">正在读取细分赛道…</div>
+      <div class="discovery-list" id="discoveryList">
+        <div class="loading">正在读取真实板块行情…</div>
+      </div>
+      <footer class="disclaimer">
+        <div>板块行情来自东方财富公开行业板块与概念板块；相关基金从真实基金名单按名称匹配，仅作线索。</div>
+        <div>赛道会变化，信息会过期；不构成投资建议，也不承诺收益。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 赛道详情（独立 View） ==================== -->
+    <section class="view" id="view-discovery-detail" data-view="discoveryDetail">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="discoveryBack">‹ 返回机遇</button>
+        <h1 id="discoveryDetailTitle">赛道详情</h1>
+        <span id="discoveryDetailTag">观察线索</span>
+      </div>
+      <div id="discoveryDetailBody">
+        <div class="loading">正在读取赛道信息…</div>
+      </div>
+    </section>
+
+    <!-- ==================== 盯盘提醒（基金页子页，不占底部 Tab） ==================== -->
+    <section class="view" id="view-alerts" data-view="alerts">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="alertsBack">‹ 基金</button>
+        <h1>盯盘提醒</h1>
+        <span id="alertStatus">读取中…</span>
+      </div>
+
+      <div class="alert-stat" id="alertStats">
+        <div><b id="alertRuleCount">—</b><small>启用规则</small></div>
+        <div><b id="alertTriggerCount">—</b><small>累计触发</small></div>
+        <div><b id="alertNotifyState">—</b><small>系统通知</small></div>
+      </div>
+
+      <div class="alert-actions">
+        <button class="btn btn-primary" id="addAlertBtn">＋ 新建提醒</button>
+        <button class="btn" id="checkAlertsBtn">立即检查</button>
+        <button class="btn" id="notifyPermissionBtn">开启系统通知</button>
+        <button class="btn btn-ghost" id="alertMonitorBtn">盯盘服务设置 ›</button>
+      </div>
+      <div class="alert-notice" id="alertNotice" hidden></div>
+
+      <div class="list-title"><h2>我的规则</h2><span id="ruleCount"></span></div>
+      <div id="alertRules" class="alert-list">
+        <div class="loading">正在读取本地提醒规则…</div>
+      </div>
+
+      <div class="list-title"><h2>触发历史</h2><span>最近 50 条</span></div>
+      <div id="alertHistory" class="alert-history">
+        <div class="empty">还没有触发记录。规则命中后会写入本机历史，并尝试发送 Android 系统通知。</div>
+      </div>
+
+      <footer class="disclaimer">
+        <div>检查范围：腾讯公开指数行情 + 本机已保存的最新基金净值；不联网估算、不伪造触发。</div>
+        <div>前台每 60 秒检查一次；切到后台时系统可能暂停网页计时器，重新打开后会立即补检。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 盯盘服务设置（独立 View，不占 Tab） ==================== -->
+    <section class="view" id="view-monitor" data-view="monitor">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="monitorBack">‹ 盯盘提醒</button>
+        <h1>盯盘服务</h1>
+        <span>本地运行 · 零费用</span>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">运行开关</div>
+        <div class="set-line">
+          <span>盯盘总开关</span>
+          <button class="ms-switch" id="msMaster" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="set-line">
+          <span>基础检查频率</span>
+          <div class="ms-segment" id="msInterval">
+            <button type="button" data-interval="1">1 分钟</button>
+            <button type="button" data-interval="5">5 分钟</button>
+            <button type="button" data-interval="15">15 分钟</button>
+          </div>
+        </div>
+        <p class="card-note">临近阈值时自动加密到 1 分钟；午休与收盘后自动暂停。</p>
+        <button class="btn btn-primary" id="msStartNow">立即运行一次</button>
+        <button class="btn" id="msCheckNews">立即检查市场事件</button>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">自动省电</div>
+        <div class="set-line">
+          <span>省电模式 / Doze 时暂停</span>
+          <button class="ms-switch" id="msPowerTier" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="set-line">
+          <span>息屏 15 分钟后暂停（充电时继续值守）</span>
+          <button class="ms-switch" id="msScreenTier" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="set-line">
+          <span>低电量降频（≤15% 未充电降频、≤5% 未充电暂停）</span>
+          <button class="ms-switch" id="msBatteryTier" role="switch" aria-checked="true"></button>
+        </div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">市场事件数据源</div>
+        <div class="set-line"><span>当前状态</span><b id="msNewsStatus">读取中…</b></div>
+        <div class="set-line">
+          <span>海外源（美联储）</span>
+          <div class="ms-segment" id="msOverseasMode">
+            <button type="button" data-mode="0">自动</button>
+            <button type="button" data-mode="1">强制开</button>
+            <button type="button" data-mode="2">关闭</button>
+          </div>
+        </div>
+        <p class="card-note">自动：检测到 VPN 或系统代理才拉海外源；分应用代理没覆盖本应用时选「强制开」。海外源 Wi-Fi 或充电时 30 分钟一次，蜂窝未充电亮屏时 60 分钟一次；关掉代理自动回落，国内源（华尔街见闻 + 新浪 7×24 + 金十数据）始终照常。</p>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">手机设置引导（一次性）</div>
+        <div class="ms-guide" id="msGuide">
+          <div class="ms-guide-item">
+            <div><b>通知权限</b><small>允许小财通弹出提醒</small></div>
+            <span class="ms-state" id="msEnvNotify">检测中…</span>
+            <button type="button" class="btn btn-small" data-kind="notifications">去设置</button>
+          </div>
+          <div class="ms-guide-item">
+            <div><b>电池无限制</b><small>防止系统冻结盯盘服务</small></div>
+            <span class="ms-state" id="msEnvBattery">检测中…</span>
+            <button type="button" class="btn btn-small" data-kind="battery">去设置</button>
+          </div>
+          <div class="ms-guide-item">
+            <div><b>精确闹钟</b><small>保证开盘与心跳准时</small></div>
+            <span class="ms-state" id="msEnvAlarm">检测中…</span>
+            <button type="button" class="btn btn-small" data-kind="exactAlarm">去设置</button>
+          </div>
+          <div class="ms-guide-item">
+            <div><b>自启动权限</b><small>重启手机后自动恢复调度</small></div>
+            <span class="ms-state">需手动确认</span>
+            <button type="button" class="btn btn-small" data-kind="autostart">去设置</button>
+          </div>
+        </div>
+        <p class="card-note">小米 / HyperOS 还需在系统设置里确认四项：后台限制设为「无限制」、关闭「内存加速 / 应用冻结」、关闭「连锁启动限制」、关闭「省电模式自动限制后台」。这四项不打开，后台任务随时可能被系统掐掉，亮屏后会自动补拉。</p>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">资源占用（设计值，装机实测校准）</div>
+        <div class="set-line"><span>内存增量</span><b>瞬时 +5~15 MB，跑完释放</b></div>
+        <div class="set-line"><span>全天耗电</span><b>估算 0.6~1%（蜂窝；Wi-Fi 更低）</b></div>
+        <div class="set-line"><span>全天流量</span><b>约 10–24 MB（国内三源，估；开代理另加 7–25 MB）</b></div>
+        <div class="set-line"><span>服务存活</span><b>仅交易日 9:25–15:05</b></div>
+        <p class="card-note">不启动 WebView、不挂代理、不连服务器；手动强行停止后需重新打开一次 App。</p>
+      </div>
+    </section>
+
+    <!-- ==================== 浏览基金（独立页，不占 Tab） ==================== -->
+    <section class="view" id="view-browse" data-view="browse">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="browseBack">‹ 我的基金</button>
+        <h1>浏览基金</h1>
+        <span>全市场 · 分类榜单与同赛道</span>
+      </div>
+
+      <div class="card home-card">
+        <div class="field">
+          <label for="browseInput">搜索基金代码或名称</label>
+          <input id="browseInput" inputmode="search" autocomplete="off" placeholder="如 005827 或 易方达蓝筹">
+        </div>
+      </div>
+
+      <!-- 搜索态结果 -->
+      <div class="browse-results" id="browseResults" hidden></div>
+
+      <!-- 板块首页 -->
+      <div id="browseHome">
+        <div class="card home-card">
+          <div class="card-title">基金类型</div>
+          <div class="type-grid" id="typeGrid"></div>
+        </div>
+
+        <div class="card home-card">
+          <div class="card-title">
+            近期强势 · <span class="hot-period-label" id="hotPeriodLabel">近1月</span>
+            <button class="btn btn-small btn-ghost card-more" id="hotMore">完整榜单 ›</button>
+          </div>
+          <div id="hotRank"><div class="loading">正在读取强势基金…</div></div>
+        </div>
+
+        <div id="trackWrap">
+          <div class="card home-card">
+            <div class="card-title">我的同赛道</div>
+            <div id="trackSections"><div class="loading">正在根据你的持仓整理赛道…</div></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="disclaimer">
+        <div>榜单与同赛道均按公开数据客观排序，不构成买卖建议；本页不会改动你的持仓与本地数据。</div>
+        <div>盘中估值显示「暂无」表示数据源当前未提供此项。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 定投计划（二级页） ==================== -->
+    <!-- ==================== 分类榜单（二级页） ==================== -->
+    <section class="view" id="view-rank" data-view="rank">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="rankBack">‹ 浏览基金</button>
+        <h1 id="rankTitle">分类榜单</h1>
+        <span id="rankSub">按周期涨幅排序</span>
+      </div>
+
+      <div class="rank-seg" id="rankTypeSeg"></div>
+      <div class="rank-seg rank-seg-period" id="rankPeriodSeg"></div>
+
+      <div class="rank-toolbar">
+        <span class="meta" id="rankTotal">—</span>
+        <button class="btn btn-small" id="rankOrderBtn">涨幅高→低</button>
+      </div>
+
+      <div id="rankList"><div class="loading">正在加载榜单…</div></div>
+      <div class="rank-more-wrap">
+        <button class="btn" id="rankMore" hidden>加载更多</button>
+      </div>
+      <p class="card-note" id="rankNote"></p>
+    </section>
+
+    <!-- ==================== 我的 ==================== -->
+    <section class="view" id="view-me" data-view="me">
+      <div class="view-head"><h1>我的</h1><span>本地优先</span></div>
+
+      <div class="card home-card">
+        <div class="card-title">小财通<span class="dev-badge" id="devBadge" hidden>开发测试版</span></div>
+        <div class="brand-preview">
+          <img class="brand-preview-img" src="./brand/xltc-mark.png?v=r6.9" alt="小财通图标">
+          <div><b>品牌图标</b><small>纸页 + Python 双蛇标志</small></div>
+        </div>
+        <div class="set-line"><span>版本</span><b id="aboutVersion">—</b></div>
+        <div class="set-line"><span>市场事件</span><b>国内快讯 + 海外增强</b></div>
+        <div class="set-line"><span>盯盘提醒</span><b id="meAlertState">已接入本地规则</b></div>
+        <div class="set-line"><span>系统通知</span><b id="meNotifyState">读取中…</b></div>
+        <p class="card-note dev-note" id="devNote" hidden>仅供内部测试，不支持对原发布签名版本直接覆盖升级。</p>
+        <div class="set-line"><span>定位</span><b>本地个人基金研究工具</b></div>
+        <div class="set-line"><span>交易</span><b>不交易、不荐基、不预测涨跌</b></div>
+        <button class="btn btn-primary" id="aboutEntryBtn">关于小财通 ›</button>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">记账本</div>
+        <div class="set-line"><span>收支流水</span><b>多账户 · 分类 · 转账</b></div>
+        <div class="set-line"><span>预算统计</span><b>月度预算 · 分类分析</b></div>
+        <p class="card-note">账本数据只保存在本机 SQLite，不上传。</p>
+        <button class="btn btn-primary" id="meBookkeepingBtn">打开记账本 ›</button>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">外观</div>
+        <div class="set-line"><span>当前主题</span><b id="themeLabel">跟随系统</b></div>
+        <p class="card-note">可手动切换浅色 / 深色；选择会保存在本机。</p>
+        <div class="theme-actions">
+          <button class="btn btn-small" data-theme-choice="system">跟随系统</button>
+          <button class="btn btn-small" data-theme-choice="light">浅色</button>
+          <button class="btn btn-small" data-theme-choice="dark">深色</button>
+        </div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">应用锁</div>
+        <div class="set-line"><span>密码锁</span><b id="lockStateText">未开启</b></div>
+        <p class="card-note">4 位数字密码，每次打开 App 校验一次；切到后台再回来不重复输入。</p>
+        <div class="lock-actions">
+          <button class="btn btn-primary" id="lockSetupBtn">设置密码</button>
+          <button class="btn btn-small" id="lockOffBtn" hidden>关闭密码锁</button>
+        </div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">数据与隐私</div>
+        <div class="set-line"><span>净值来源</span><b>天天基金公开接口</b></div>
+        <div class="set-line"><span>行情来源</span><b>腾讯公开指数行情</b></div>
+        <div class="set-line"><span>市场事件</span><b>华尔街见闻 + 新浪 7×24 + 金十数据（国内）+ 美联储（需梯子或强制开）</b></div>
+        <div class="set-line"><span>事件轮询</span><b>每 15 分钟；熄屏暂停、充电继续、亮屏补拉</b></div>
+        <div class="set-line"><span>数据保存</span><b>本机 SQLite，不上传</b></div>
+        <p class="card-note">卸载应用会删除本地数据；没有账号系统，没有云同步。</p>
+      </div>
+
+      <footer class="disclaimer">
+        <div>第三方组件许可见安装包内 THIRD_PARTY_NOTICES.md。</div>
+        <div>研究参考，不构成投资建议。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 关于小财通 ==================== -->
+    <section class="view" id="view-about" data-view="about">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="aboutBack">‹ 我的</button>
+        <h1>关于小财通</h1>
+        <span>你的基金盯盘助理</span>
+      </div>
+
+      <div class="card home-card about-hero-card">
+        <img class="about-logo" src="./brand/xltc-mark.png?v=r6.9" alt="小财通图标">
+        <div class="about-hero-text">
+          <b>小财通</b>
+          <small>一个帮你盯盘、辅助买基金的助理</small>
+        </div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">小财通为什么存在</div>
+        <p class="about-lead">买基金不用自己一直盯着行情。小财通帮你把这件麻烦事接过去——你定好规则，它在后台默默盯盘，一旦命中，<b>第一时间把消息通知你</b>，让你省心省事，把麻烦解决掉。</p>
+        <p class="card-note">它是给你提供便利的助理，不是替你做决定的人。</p>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">它帮你做什么</div>
+        <div class="set-line"><span>盯盘提醒</span><b>净值达到你设的线，立刻通知</b></div>
+        <div class="set-line"><span>市场事件</span><b>很重要立即通知，重要一小时一条，一般不打扰</b></div>
+        <div class="set-line"><span>持仓与体检</span><b>成本、收益、风险客观呈现</b></div>
+        <p class="card-note">目标是消息实时、第一时间送达，少打扰、不啰嗦。</p>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">它不会做什么</div>
+        <div class="set-line"><span>不交易</span><b>不碰你的钱，不自动买卖</b></div>
+        <div class="set-line"><span>不荐基</span><b>不推荐你买哪只</b></div>
+        <div class="set-line"><span>不预测</span><b>不猜涨跌、不打包票</b></div>
+      </div>
+
+      <div class="card home-card">
+        <div class="card-title">本地优先 · 零费用</div>
+        <div class="set-line"><span>数据保存</span><b>只在本机，不上传</b></div>
+        <div class="set-line"><span>数据来源</span><b>天天基金 / 腾讯 / 华尔街见闻 + 新浪 + 金十 / 美联储</b></div>
+        <div class="set-line"><span>费用</span><b>能免费就免费，无订阅</b></div>
+        <p class="card-note">没有账号系统，没有云同步；卸载即删除本机数据。</p>
+      </div>
+
+      <footer class="disclaimer">
+        <div>研究参考，不构成投资建议。</div>
+      </footer>
+    </section>
+
+
+    <!-- ==================== 记账本（底部 Tab） ==================== -->
+    <section class="view" id="view-bookkeeping" data-view="bookkeeping">
+      <div class="bk-titlebar">
+        <h1>记账本</h1>
+        <span>本地保存 · 不联网</span>
+        <button class="bk-eye" id="bkEye" aria-label="隐藏金额"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.7"/></svg></button>
+      </div>
+
+      <div class="bk-monthbar">
+        <button class="btn btn-small" id="bkPrevMonth">‹</button>
+        <b id="bkMonthTitle">—</b>
+        <button class="btn btn-small" id="bkNextMonth">›</button>
+      </div>
+
+      <div class="bk-hero" id="bkHero"></div>
+
+      <button class="bk-record" id="bkAddTx">＋ 记一笔</button>
+
+      <div class="bk-entries" id="bkEntries">
+        <button data-bk-entry="search">
+          <i class="bk-ico"></i>
+          <small>翻旧账</small>
+        </button>
+        <button data-bk-entry="calendar">
+          <i class="bk-ico"></i>
+          <small>日历</small>
+        </button>
+        <button data-bk-entry="budget">
+          <i class="bk-ico"></i>
+          <small>预算</small>
+        </button>
+        <button data-bk-entry="saving">
+          <i class="bk-ico"></i>
+          <small>存钱</small>
+        </button>
+        <button data-bk-entry="more">
+          <i class="bk-ico"></i>
+          <small>更多</small>
+        </button>
+        <button data-bk-entry="envelopes">
+          <i class="bk-ico"></i>
+          <small>钱钱账户</small>
+        </button>
+      </div>
+
+      <div class="card" id="bkHomeRecent"></div>
+
+      <footer class="disclaimer">
+        <div>记账数据仅保存在本机 SQLite，不上传、无账号；转账与存钱只在账户间移动，不计入收入或支出。</div>
+        <div>卸载应用会清除本地账本，请先自行备份重要数据。</div>
+      </footer>
+    </section>
+
+    <!-- ==================== 记账二级页（翻旧账/日历/预算/存钱/更多） ==================== -->
+    <section class="view" id="view-bkPanel" data-view="bkPanel">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="bkPanelBack">‹ 记账</button>
+        <h1 id="bkPanelTitle">流水</h1>
+        <span id="bkPanelSub"></span>
+      </div>
+      <div id="bkContent"></div>
+    </section>
+
+    <!-- ==================== 一键导入账单（独立 View，不占 Tab） ==================== -->
+    <section class="view" id="view-bkImport" data-view="bkImport">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="bkImportBack">‹ 记账</button>
+        <h1>导入账单</h1>
+        <span>只支持微信、支付宝</span>
+      </div>
+      <div id="bkImportBody"></div>
+    </section>
+
+    <!-- ==================== 组合体检（独立 View，不占 Tab） ==================== -->
+    <section class="view" id="view-analysis" data-view="analysis">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="analysisBack">‹ 返回</button>
+        <h1>组合体检</h1>
+        <span>客观数据 · 不评级</span>
+      </div>
+      <div id="analysisBody"><div class="loading">正在读取本地持仓…</div></div>
+    </section>
+
+    <section class="view" id="view-fundDetail" data-view="fundDetail">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="fundDetailBack">‹ 基金</button>
+        <h1 id="fundDetailTitle">持仓分析</h1>
+        <button class="btn btn-small" id="fundDetailFavBtn" type="button">加自选</button>
+        <span>客观数据 · 不构成投资建议</span>
+      </div>
+      <div class="fd-tabs" id="fundDetailTabs">
+        <button class="fd-tab active" type="button" data-fd-tab="overview">概览</button>
+        <button class="fd-tab" type="button" data-fd-tab="perf">业绩</button>
+        <button class="fd-tab" type="button" data-fd-tab="hold">持仓</button>
+        <button class="fd-tab" type="button" data-fd-tab="archive">档案</button>
+      </div>
+      <div id="fundDetailBody"><div class="loading">正在读取分析数据…</div></div>
+    </section>
+
+    <!-- ==================== 事件原文（App 内阅读） ==================== -->
+    <section class="view" id="view-newsDetail" data-view="newsDetail">
+      <div class="view-head">
+        <button class="btn btn-small btn-ghost" id="newsDetailBack" type="button">‹ 事件</button>
+        <h1>原文阅读</h1>
+        <span id="newsDetailSource">原文 · 译文</span>
+      </div>
+      <div class="nd-modes" id="newsDetailModes" hidden>
+        <button class="nd-mode active" type="button" data-nd-mode="zh">译文</button>
+        <button class="nd-mode" type="button" data-nd-mode="en">原文</button>
+        <button class="nd-mode" type="button" data-nd-mode="dual">对照</button>
+      </div>
+      <div id="newsDetailBody"><div class="loading">正在读取原文…</div></div>
+      <div class="nd-actions">
+        <button class="btn btn-small btn-ghost" id="newsDetailFav" type="button">☆ 收藏</button>
+        <button class="btn btn-small btn-ghost" id="newsDetailBrowser" type="button">在浏览器打开</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="home">
+      <img class="tab-ico" src="icons/home.png" alt="">
+      <span>首页</span>
+    </button>
+    <button class="tab" data-tab="funds">
+      <img class="tab-ico" src="icons/fund.png" alt="">
+      <span>基金</span>
+    </button>
+    <button class="tab" data-tab="news">
+      <img class="tab-ico" src="icons/event.png" alt="">
+      <span>事件</span>
+    </button>
+    <button class="tab" data-tab="bookkeeping">
+      <img class="tab-ico" src="icons/bookkeep.png" alt="">
+      <span>记账</span>
+    </button>
+    <button class="tab" data-tab="me">
+      <img class="tab-ico" src="icons/me.png" alt="">
+      <span>我的</span>
+    </button>
+  </nav>
+
+  <div class="modal-mask" id="editModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>修改持仓</h2>
+        <button class="btn btn-small btn-ghost" id="closeEditBtn">关闭</button>
+      </div>
+
+      <div class="edit-fund" id="editFundInfo"></div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="editCostInput">持仓成本价（元/份）</label>
+          <input id="editCostInput" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="例如 1.4023">
+        </div>
+        <div class="field">
+          <label for="editSharesInput">持有份额</label>
+          <input id="editSharesInput" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="例如 5000">
+        </div>
+      </div>
+
+      <div class="edit-quick">
+        <div class="edit-quick-head">后来又有买卖？填金额自动算，不用自己算份额</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="editAddAmount">加仓金额（元）</label>
+            <input id="editAddAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="买了多少元">
+          </div>
+          <div class="field">
+            <label for="editSellShares">卖出份额</label>
+            <input id="editSellShares" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="卖了多少份">
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-small btn-ghost" id="applyAddBtn">按加仓金额计算</button>
+          <button class="btn btn-small btn-ghost" id="applySellBtn">按卖出份额计算</button>
+        </div>
+      </div>
+
+      <div class="preview-box" id="editPreview" hidden></div>
+
+      <button class="btn btn-ghost btn-block" id="editInvestBtn" type="button">定投 · 管理这只基金的定投计划</button>
+
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" id="cancelEditBtn">取消</button>
+        <button class="btn btn-primary" id="confirmEditBtn">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="investPlanModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="investPlanTitle">新建定投计划</h2>
+        <button class="btn btn-small btn-ghost" id="closeInvestPlanBtn" type="button">关闭</button>
+      </div>
+
+      <div class="field">
+        <label>基金</label>
+        <div class="invest-static-name" id="investFundStaticName"></div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="investAmount">每期金额（元）</label>
+          <input id="investAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="如 10">
+        </div>
+        <div class="field">
+          <label for="investStart">开始日期</label>
+          <input id="investStart" type="date">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>定投周期</label>
+        <div class="invest-segment" id="investFreqSeg">
+          <button class="segment active" type="button" data-freq="daily">每日</button>
+          <button class="segment" type="button" data-freq="weekly">每周</button>
+          <button class="segment" type="button" data-freq="monthly">每月</button>
+        </div>
+      </div>
+
+      <div class="field" id="investWeekWrap" hidden>
+        <label>扣款日（每周）</label>
+        <div class="seg-row" id="investWeekSeg">
+          <button class="seg-chip" type="button" data-week="1">一</button>
+          <button class="seg-chip" type="button" data-week="2">二</button>
+          <button class="seg-chip" type="button" data-week="3">三</button>
+          <button class="seg-chip" type="button" data-week="4">四</button>
+          <button class="seg-chip" type="button" data-week="5">五</button>
+          <button class="seg-chip" type="button" data-week="6">六</button>
+          <button class="seg-chip" type="button" data-week="0">日</button>
+        </div>
+      </div>
+
+      <div class="field" id="investMonthWrap" hidden>
+        <label for="investDayOfMonth">扣款日（每月几号，31 号在小月自动落到月末）</label>
+        <input id="investDayOfMonth" type="number" inputmode="numeric" min="1" max="31" step="1" value="1">
+      </div>
+
+      <div class="preview-box" id="investPlanPreview" hidden></div>
+
+      <div class="invest-manage" id="investPlanManage" hidden>
+        <button class="btn btn-small" id="investToggleBtn" type="button">暂停</button>
+        <button class="btn btn-small btn-ghost" id="investRecordsBtn" type="button">流水</button>
+        <button class="btn btn-small btn-ghost" id="investDeleteBtn" type="button">删除</button>
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" id="cancelInvestPlanBtn" type="button">取消</button>
+        <button class="btn btn-primary" id="saveInvestPlanBtn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="investRecordModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="investRecordTitle">定投流水</h2>
+        <button class="btn btn-small btn-ghost" id="closeInvestRecordBtn" type="button">关闭</button>
+      </div>
+      <div class="invest-record-list" id="investRecordList"></div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="addModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>添加基金</h2>
+        <button class="btn btn-small btn-ghost" id="closeAddBtn">关闭</button>
+      </div>
+
+      <div class="field">
+        <label for="searchInput">搜索基金代码或名称</label>
+        <input id="searchInput" inputmode="search" autocomplete="off" placeholder="如 005827 或 易方达蓝筹">
+      </div>
+      <div class="search-results" id="searchResults">
+        <div class="search-hint">输入关键词后搜索全市场基金（首次约需下载 3MB 名单）。</div>
+      </div>
+
+      <div id="selectedBox" hidden>
+        <div class="preview-box" id="navPreview">正在获取最新真实净值…</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="costInput">持仓成本价（元/份）</label>
+            <input id="costInput" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="例如 1.4023">
+          </div>
+          <div class="field">
+            <label for="sharesInput">持有份额</label>
+            <input id="sharesInput" type="number" inputmode="decimal" min="0" step="0.0001" placeholder="例如 5000">
+          </div>
+        </div>
+        <div class="preview-box" id="calcPreview" hidden></div>
+        <div class="sheet-actions">
+          <button class="btn btn-ghost" id="cancelAddBtn">取消</button>
+          <button class="btn btn-primary" id="confirmAddBtn" disabled>添加到我的基金</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="ruleModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="ruleModalTitle">新建盯盘提醒</h2>
+        <button class="btn btn-small btn-ghost" id="closeRuleBtn">关闭</button>
+      </div>
+
+      <div class="field">
+        <label for="rulePickInput">提醒对象（任意基金或指数，不限持仓/自选）</label>
+        <div class="rule-picked" id="rulePicked">
+          <span class="rule-picked-empty">尚未选择，请在下方搜索</span>
+        </div>
+        <input id="rulePickInput" inputmode="search" autocomplete="off"
+          placeholder="搜基金代码/名称或指数名，如 红利、纳斯达克、007466">
+        <div class="rule-pick-results" id="rulePickResults"></div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="ruleCondType">条件类型</label>
+          <select id="ruleCondType">
+            <option value="pct">日涨跌幅</option>
+            <option value="line">价格 / 净值</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ruleDirection">方向</label>
+          <select id="ruleDirection">
+            <option value="up">达到或高于</option>
+            <option value="down">达到或低于</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ruleValue" id="ruleValueLabel">触发值（%）</label>
+        <input id="ruleValue" type="number" inputmode="decimal" min="0" step="0.01" placeholder="例如 2 表示 2%">
+        <div class="current-value-box" id="currentValueBox" hidden>
+          <div class="current-value-info">
+            <small id="currentValueLabel">当前净值</small>
+            <b id="currentValueText">—</b>
+            <span id="currentValueMeta" class="current-value-meta"></span>
+          </div>
+          <button type="button" class="btn btn-small" id="refreshCurrentValueBtn">刷新</button>
+          <button type="button" class="btn btn-small btn-primary" id="useCurrentValueBtn">填入</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ruleValid">触发后</label>
+        <select id="ruleValid">
+          <option value="until_trigger">条件消失后可再次触发</option>
+          <option value="once">触发一次后关闭规则</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="ruleNote">备注（可选）</label>
+        <input id="ruleNote" maxlength="80" placeholder="例如：跌破 3000 点提醒我看看">
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" id="cancelRuleBtn">取消</button>
+        <button class="btn btn-primary" id="saveRuleBtn">保存提醒</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkTxModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="bkTxTitle">记一笔</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkTxModal">关闭</button>
+      </div>
+      <div class="bk-segment" id="bkTypeSwitch">
+        <button type="button" class="active" data-tx-type="expense">支出</button>
+        <button type="button" data-tx-type="income">收入</button>
+        <button type="button" data-tx-type="transfer">转账</button>
+      </div>
+      <div class="field">
+        <label for="bkAmount">金额</label>
+        <input id="bkAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="bkAccount">账户</label>
+        <select id="bkAccount"></select>
+      </div>
+      <div class="field" id="bkTargetField" hidden>
+        <label for="bkTargetAccount">转入账户</label>
+        <select id="bkTargetAccount"></select>
+      </div>
+      <div class="field" id="bkCategoryField">
+        <label for="bkCategory">分类</label>
+        <select id="bkCategory"></select>
+        <div class="bk-cat-hint" id="bkCatHint" hidden></div>
+      </div>
+      <div class="field" id="bkAllocField" hidden>
+        <label>拆分到钱钱账户</label>
+        <div class="bk-alloc-tools">
+          <button type="button" class="btn btn-small" id="bkAllocAuto">按 50/40/10 填充</button>
+          <button type="button" class="btn btn-small btn-ghost" id="bkAllocClear">清空</button>
+        </div>
+        <div id="bkAllocRows"></div>
+        <div class="bk-alloc-sum" id="bkAllocSum"></div>
+      </div>
+      <div class="field">
+        <label for="bkTxAt">时间</label>
+        <input id="bkTxAt" type="datetime-local" step="60">
+      </div>
+      <div class="field">
+        <label for="bkNote">备注</label>
+        <input id="bkNote" maxlength="80" placeholder="例如：午餐、公交、生活费">
+      </div>
+      <div class="field">
+        <label for="bkTags">标签（逗号分隔，可选）</label>
+        <input id="bkTags" maxlength="80" placeholder="例如：学校,日常">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkTxModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveTx">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkAccountModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="bkAccountTitle">新增账户</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkAccountModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkAccountName">账户名称</label>
+        <input id="bkAccountName" maxlength="20" placeholder="例如：招商银行卡">
+      </div>
+      <div class="field">
+        <label for="bkAccountType">账户类型</label>
+        <select id="bkAccountType">
+          <option value="cash">现金</option>
+          <option value="bank">储蓄卡</option>
+          <option value="ewallet">电子钱包</option>
+          <option value="credit">信用账户</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bkAccountInitial">初始余额</label>
+        <input id="bkAccountInitial" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="bkAccountNote">备注</label>
+        <input id="bkAccountNote" maxlength="80">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkAccountModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveAccount">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkEnvelopeModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="bkEnvelopeTitle">新增钱钱账户</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkEnvelopeModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkEnvName">账户名称</label>
+        <input id="bkEnvName" maxlength="20" placeholder="例如：旅行基金">
+      </div>
+      <div class="field">
+        <label for="bkEnvKind">账户类型</label>
+        <select id="bkEnvKind">
+          <option value="goose">金鹅账户（只存不花，钱生钱）</option>
+          <option value="dream">梦想账户（中长期目标）</option>
+          <option value="daily">日常账户（日常开销备用）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bkEnvColor">颜色</label>
+        <input id="bkEnvColor" type="color" value="#2f6fed">
+      </div>
+      <div class="field">
+        <label for="bkEnvTarget">目标金额（可选）</label>
+        <input id="bkEnvTarget" type="number" inputmode="decimal" step="0.01" placeholder="0.00">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkEnvelopeModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveEnvelope">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkCategoryModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="bkCategoryTitle">新增分类</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkCategoryModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkCategoryName">分类名称</label>
+        <input id="bkCategoryName" maxlength="12" placeholder="例如：零食">
+      </div>
+      <div class="field">
+        <label for="bkCategoryKind">类型</label>
+        <select id="bkCategoryKind">
+          <option value="expense">支出分类</option>
+          <option value="income">收入分类</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="bkCategoryColor">颜色</label>
+        <input id="bkCategoryColor" type="color" value="#2f6fed">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkCategoryModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveCategory">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkBudgetModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>设置预算</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkBudgetModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkBudgetCategory">预算范围</label>
+        <select id="bkBudgetCategory"></select>
+      </div>
+      <div class="field">
+        <label for="bkBudgetAmount">预算金额</label>
+        <input id="bkBudgetAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkBudgetModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveBudget">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkGoalModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="bkGoalTitle">新建存钱目标</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkGoalModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkGoalName">目标名称</label>
+        <input id="bkGoalName" maxlength="20" placeholder="例如：换一台显示器">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="bkGoalTarget">目标金额</label>
+          <input id="bkGoalTarget" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="field">
+          <label for="bkGoalWeekly">每周存</label>
+          <input id="bkGoalWeekly" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="bkGoalEmoji">图标</label>
+          <input id="bkGoalEmoji" maxlength="2" placeholder="🎯">
+        </div>
+        <div class="field">
+          <label for="bkGoalColor">颜色</label>
+          <input id="bkGoalColor" type="color" value="#2f6fed">
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkGoalModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveGoal">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="bkDepositModal" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>存一笔</h2>
+        <button class="btn btn-small btn-ghost" data-bk-close="bkDepositModal">关闭</button>
+      </div>
+      <div class="field">
+        <label for="bkDepositGoal">存到哪个目标</label>
+        <select id="bkDepositGoal"></select>
+      </div>
+      <div class="field">
+        <label for="bkDepositAmount">存入金额</label>
+        <input id="bkDepositAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="bkDepositFrom">从哪个账户扣</label>
+        <select id="bkDepositFrom"></select>
+      </div>
+      <div class="field">
+        <label for="bkDepositNote">备注（可选）</label>
+        <input id="bkDepositNote" maxlength="40" placeholder="例如：本月零钱">
+      </div>
+      <p class="card-note">存入的钱从账户转到「存钱」账户，不计本月支出；资产页能一起看到。</p>
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-bk-close="bkDepositModal">取消</button>
+        <button class="btn btn-primary" id="bkSaveDeposit">确认存入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
